@@ -47,7 +47,6 @@
       all('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       $('say').textContent = say[b.dataset.set];
       gl.setWorn(b.dataset.set === 'worn');
-      heat(b.dataset.set === 'worn');
     });
   });
 })();

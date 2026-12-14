@@ -1,4 +1,4 @@
-/* The 3D scene: a sliding glass door, its track, and a tandem roller assembly. Pure functions first so they can be tested without a browser. */
+/* The 3D scene: a two-panel aluminium sliding patio door set in a wall (fixed panel on the outer track, operating panel on the inner track), its sill rails, and the tandem roller assembly that carries it. Pure functions first so they can be tested without a browser. */
 (function (global) {
   'use strict';
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
@@ -21,12 +21,17 @@
 
   function buildModel(THREE) {
     var std = function (o) { var m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = 1.5; return m; };
-    var glassOpt = {color: 0xb5e6d2, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false};
+    var glassOpt = {color: 0xbfe3dc, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false};
     var mat = {
-      frame: std({color: 0xcfd6df, metalness: 1, roughness: 0.5}),
-      fixed: std({color: 0xcfd6df, metalness: 1, roughness: 0.5}),
-      sash: std({color: 0xdbe1e8, metalness: 1, roughness: 0.42}),
-      rail: std({color: 0xdbe1e8, metalness: 1, roughness: 0.42}),
+      frame: std({color: 0xb4bbc5, metalness: 0.92, roughness: 0.36}),
+      fixed: std({color: 0xb4bbc5, metalness: 0.92, roughness: 0.36}),
+      sash: std({color: 0xc3c9d2, metalness: 0.92, roughness: 0.3}),
+      rail: std({color: 0xc3c9d2, metalness: 0.92, roughness: 0.3}),
+      gasket: std({color: 0x161c26, metalness: 0.1, roughness: 0.8}),
+      wall: std({color: 0x24344d, metalness: 0, roughness: 0.94}),
+      trim: std({color: 0x2e4160, metalness: 0, roughness: 0.8}),
+      floor: std({color: 0x1a2740, metalness: 0.05, roughness: 0.62}),
+      patio: std({color: 0x3a4658, metalness: 0, roughness: 0.96}),
       handle: std({color: 0x1d2636, metalness: 0.7, roughness: 0.4}),
       glass: std(glassOpt),
       glassFixed: std(glassOpt),
@@ -44,11 +49,26 @@
     var add = function (geo, m, x, y, z, parent) { var mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); (parent || root).add(mesh); return mesh; };
     var box = function (w, h, d, m, x, y, z, parent) { return add(new THREE.BoxGeometry(w, h, d), m, x, y, z, parent); };
 
-    /* fixed outer frame and the two track rails */
-    box(184, 1.4, 11, mat.frame, 0, -0.7, 0);
-    box(184, 4, 11, mat.frame, 0, 204, 0);
-    box(4, 207.4, 11, mat.frame, -90, 102.3, 0);
-    box(4, 207.4, 11, mat.frame, 90, 102.3, 0);
+    /* ---- the opening: a section of wall, the interior floor and the patio slab outside ---- */
+    var ctx = new THREE.Group(); root.add(ctx);
+    box(48, 252, 12, mat.wall, -116, 124.6, -1, ctx); box(48, 252, 12, mat.wall, 116, 124.6, -1, ctx);
+    box(184, 44.6, 12, mat.wall, 0, 228.3, -1, ctx);
+    box(47, 9, 1, mat.trim, -116.5, 3.1, 5.5, ctx); box(47, 9, 1, mat.trim, 116.5, 3.1, 5.5, ctx);
+    box(5, 212, 1.2, mat.trim, -94.5, 104.6, 5.6, ctx); box(5, 212, 1.2, mat.trim, 94.5, 104.6, 5.6, ctx); box(194, 5, 1.2, mat.trim, 0, 208.5, 5.6, ctx);
+    box(280, 3, 84, mat.floor, 0, -2.9, 47, ctx);
+    box(280, 3, 60, mat.patio, 0, -3.6, -37, ctx);
+
+    /* ---- the frame: sill with two raised rails, head with guide channels, two jambs ---- */
+    box(184, 1.4, 13, mat.frame, 0, -0.7, 0);
+    box(176, 1.5, 0.5, mat.frame, 0, 0.75, 6.25); box(176, 0.9, 0.5, mat.frame, 0, 0.45, -6.25);
+    box(176, 0.5, 0.3, mat.frame, 0, 0.25, -4.4);
+    box(184, 4, 13, mat.frame, 0, 204, 0);
+    [3.3, 0, -3.3].forEach(function (z) { box(176, 4.6, 0.36, mat.frame, 0, 199.9, z); });
+    box(4, 207.4, 13, mat.frame, -90, 102.3, 0);
+    box(4, 207.4, 13, mat.frame, 90, 102.3, 0);
+    box(0.5, 198, 0.36, mat.frame, -87.75, 100.2, 3.3); box(0.5, 198, 0.36, mat.frame, -87.75, 100.2, 0);
+    box(0.7, 7, 1.5, mat.handle, -87.65, 87, 1.6);
+    box(2.4, 1.2, 2.2, mat.gasket, -86, 201.4, 1.6); box(2.4, 1.2, 2.2, mat.gasket, 86, 201.4, 1.6);
     var frontRail = [];
     [1.6, -1.6].forEach(function (z, i) {
       var m = i === 0 ? mat.track : mat.frame;
@@ -58,19 +78,32 @@
       if (i === 0) frontRail.push(body, cap);
     });
 
-    /* fixed glass panel (right half) */
-    var fixed = new THREE.Group(); fixed.position.set(44, SASH_Y, -1.6); root.add(fixed);
-    box(5, 198, 3, mat.fixed, -41.5, 99, 0, fixed); box(5, 198, 3, mat.fixed, 41.5, 99, 0, fixed);
-    box(78, 5, 3, mat.fixed, 0, 195.5, 0, fixed); box(78, 6, 3, mat.fixed, 0, 3, 0, fixed);
-    add(new THREE.PlaneGeometry(78, 186.5), mat.glassFixed, 0, 99.5, 0, fixed);
+    /* ---- one door panel: stiles, rails, a dark glazing gasket and two panes of glass ---- */
+    function panel(g, w, D, mFrame, mRail, mGlass) {
+      var H = 198, sw = 5.5, top = 5.5, bot = 7, x = w / 2 - sw / 2, gw = w - 2 * sw, gh = H - top - bot, gy = bot + gh / 2;
+      box(sw, H, D, mFrame, -x, H / 2, 0, g); box(sw, H, D, mFrame, x, H / 2, 0, g);
+      box(gw, top, D, mFrame, 0, H - top / 2, 0, g);
+      box(gw, bot, D, mRail, 0, bot / 2, 0, g);
+      box(gw, 0.7, D * 0.62, mat.gasket, 0, bot + 0.35, 0, g); box(gw, 0.7, D * 0.62, mat.gasket, 0, H - top - 0.35, 0, g);
+      box(0.7, gh, D * 0.62, mat.gasket, -gw / 2 + 0.35, gy, 0, g); box(0.7, gh, D * 0.62, mat.gasket, gw / 2 - 0.35, gy, 0, g);
+      add(new THREE.PlaneGeometry(gw - 1.4, gh - 1.4), mGlass, 0, gy, 0.75, g);
+      add(new THREE.PlaneGeometry(gw - 1.4, gh - 1.4), mGlass, 0, gy, -0.75, g);
+    }
 
-    /* sliding panel */
+    /* fixed panel on the outer track: it is held by clips and never moves */
+    var fixed = new THREE.Group(); fixed.position.set(41.5, SASH_Y, -1.6); root.add(fixed);
+    panel(fixed, 93, 2.8, mat.fixed, mat.fixed, mat.glassFixed);
+    box(0.5, 198, 0.4, mat.gasket, -46.5 + 5.0, 99, 1.5, fixed);
+    box(3, 1.6, 0.5, mat.fixed, -30, -0.5, 1.5, fixed); box(3, 1.6, 0.5, mat.fixed, 30, -0.5, 1.5, fixed);
+
+    /* sliding panel on the inner track, with a pull handle, escutcheon and thumb latch */
     var sash = new THREE.Group(); sash.position.set(CLOSED_X, SASH_Y, 1.6); root.add(sash);
-    box(5, 198, 3.2, mat.sash, -41.5, 99, 0, sash); box(5, 198, 3.2, mat.sash, 41.5, 99, 0, sash);
-    box(78, 5, 3.2, mat.sash, 0, 195.5, 0, sash);
-    box(78, 6, 3.2, mat.rail, 0, 3, 0, sash);
-    add(new THREE.PlaneGeometry(78, 186.5), mat.glass, 0, 99.5, 0, sash);
-    box(1.4, 24, 1.6, mat.handle, -41.5, 100, 2.2, sash);
+    panel(sash, 88, 2.8, mat.sash, mat.rail, mat.glass);
+    box(2.8, 30, 0.45, mat.handle, -41.25, 100, 1.62, sash);
+    box(1.3, 19, 1.3, mat.handle, -41.25, 102, 4.2, sash);
+    box(1.3, 1.3, 2.4, mat.handle, -41.25, 110.6, 3.0, sash); box(1.3, 1.3, 2.4, mat.handle, -41.25, 93.4, 3.0, sash);
+    box(1.7, 3.2, 1.0, mat.handle, -41.25, 88.4, 2.3, sash);
+    box(0.5, 198, 0.4, mat.gasket, -43.9, 99, 0, sash);
 
     /* roller parts */
     function wheelGeo(flat) {
@@ -124,7 +157,7 @@
     for (k = 0; k < 70; k++) { s = 0.5 + rnd() * 1.3; ps.set((rnd() - 0.5) * 22, 0.05 * s, 0.75 + rnd() * 1.9); sc.set(s, s, s); m4.compose(ps, q, sc); sand.setMatrixAt(k, m4); }
     sand.instanceMatrix.needsUpdate = true; sand.visible = false; root.add(sand);
 
-    return {root: root, mat: mat, sash: sash, fixed: fixed, rollers: rollers, frontRail: frontRail, sand: sand, geoNew: geoNew, geoWorn: geoWorn};
+    return {root: root, mat: mat, ctx: ctx, sash: sash, fixed: fixed, rollers: rollers, frontRail: frontRail, sand: sand, geoNew: geoNew, geoWorn: geoWorn};
   }
 
   function setOpacity(m, o) { var t = o < 0.995; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = o; }
@@ -133,9 +166,10 @@
     var f = phases(p), m = model.mat, drop = worn ? -0.16 : 0;
     var sashX = lerp(CLOSED_X, OPEN_X, f.slide), show = 1 - f.fade;
     model.sash.position.set(sashX, SASH_Y + drop + 30 * f.fade, 1.6);
-    setOpacity(m.sash, show); setOpacity(m.handle, show); setOpacity(m.fixed, show);
+    setOpacity(m.sash, show); setOpacity(m.handle, show); setOpacity(m.fixed, show); setOpacity(m.gasket, show);
+    var room = 1 - f.zoom; setOpacity(m.wall, room); setOpacity(m.trim, room); setOpacity(m.floor, room); setOpacity(m.patio, room); model.ctx.visible = room > 0.01;
     setOpacity(m.rail, show * (1 - 0.88 * f.xray));
-    m.glass.opacity = 0.2 * show; m.glassFixed.opacity = 0.2 * show;
+    m.glass.opacity = 0.13 * show; m.glassFixed.opacity = 0.13 * show;
     model.sash.visible = show > 0.01; model.fixed.visible = show > 0.01;
     var spin = -(sashX - CLOSED_X) / (R - G);
     model.rollers.forEach(function (r, i) {
@@ -211,7 +245,7 @@
     /* heat view: an infrared-style palette, hottest where parts are worn and grinding */
     var STOPS = [[0, 0x10123f], [0.15, 0x1e3fb8], [0.32, 0x18a6d6], [0.48, 0x29c383], [0.64, 0xe8e04a], [0.8, 0xf58a2a], [0.92, 0xe5322d], [1, 0xfff1dc]];
     var heatColor = function (t) { for (var i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) { var a = STOPS[i - 1], b = STOPS[i]; return new THREE.Color(a[1]).lerp(new THREE.Color(b[1]), (t - a[0]) / (b[0] - a[0])); } return new THREE.Color(0xfff1dc); };
-    var MM = model.mat, temps = [[MM.frame, 0.1], [MM.fixed, 0.1], [MM.sash, 0.1], [MM.rail, 0.1], [MM.handle, 0.12], [MM.glass, 0.06], [MM.glassFixed, 0.06], [MM.track, 0.16], [MM.trackDull, 0.74], [MM.steel, 0.24], [MM.zinc, 0.26], [MM.zincWorn, 0.6], [MM.shield, 0.2], [MM.brass, 0.3], [MM.rust, 0.97], [MM.sand, 0.62]];
+    var MM = model.mat, temps = [[MM.frame, 0.1], [MM.fixed, 0.1], [MM.sash, 0.1], [MM.rail, 0.1], [MM.handle, 0.12], [MM.glass, 0.06], [MM.glassFixed, 0.06], [MM.track, 0.16], [MM.trackDull, 0.74], [MM.steel, 0.24], [MM.zinc, 0.26], [MM.zincWorn, 0.6], [MM.shield, 0.2], [MM.brass, 0.3], [MM.rust, 0.97], [MM.sand, 0.62], [MM.gasket, 0.1], [MM.wall, 0.07], [MM.trim, 0.07], [MM.floor, 0.05], [MM.patio, 0.2]];
     var meshes = [], cache = {};
     model.root.traverse(function (o) { if (o.isMesh) meshes.push(o); });
     function thermal(base) {
