@@ -23,19 +23,19 @@
     var std = function (o, env) { var m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = env === undefined ? 1.15 : env; return m; };
     var glassOpt = {color: 0xbfe3dc, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false};
     var mat = {
-      frame: std({color: 0x8d97a5, metalness: 0.7, roughness: 0.42}),
-      fixed: std({color: 0x8d97a5, metalness: 0.7, roughness: 0.42}),
-      sash: std({color: 0xa3adba, metalness: 0.7, roughness: 0.36}),
-      rail: std({color: 0xa3adba, metalness: 0.7, roughness: 0.36}),
+      frame: std({color: 0xb9c0ca, metalness: 0.75, roughness: 0.4}),
+      fixed: std({color: 0xb9c0ca, metalness: 0.75, roughness: 0.4}),
+      sash: std({color: 0xc9cfd8, metalness: 0.75, roughness: 0.34}),
+      rail: std({color: 0xc9cfd8, metalness: 0.75, roughness: 0.34}),
       gasket: std({color: 0x10151d, metalness: 0.1, roughness: 0.8}, 0.3),
-      wall: std({color: 0x1c2a40, metalness: 0, roughness: 0.95}, 0.2),
-      trim: std({color: 0x263750, metalness: 0, roughness: 0.85}, 0.2),
-      floor: std({color: 0x141f33, metalness: 0, roughness: 0.7}, 0.25),
-      patio: std({color: 0x2a3444, metalness: 0, roughness: 0.96}, 0.2),
+      wall: std({color: 0x3a4d6b, metalness: 0, roughness: 0.95}, 0.2),
+      trim: std({color: 0x4a5f80, metalness: 0, roughness: 0.85}, 0.2),
+      floor: std({color: 0x2b3b57, metalness: 0, roughness: 0.6}, 0.35),
+      patio: std({color: 0x56606f, metalness: 0, roughness: 0.96}, 0.2),
       handle: std({color: 0x1d2636, metalness: 0.7, roughness: 0.4}),
       glass: std(glassOpt),
       glassFixed: std(glassOpt),
-      track: std({color: 0xaab3bf, metalness: 0.85, roughness: 0.3}),
+      track: std({color: 0xd0d6de, metalness: 0.85, roughness: 0.3}),
       trackDull: std({color: 0x9d9485, metalness: 0.5, roughness: 0.88}),
       steel: std({color: 0xe6eaee, metalness: 1, roughness: 0.18, side: THREE.DoubleSide}),
       zinc: std({color: 0xb9c0ca, metalness: 1, roughness: 0.34}),
@@ -157,6 +157,7 @@
     for (k = 0; k < 70; k++) { s = 0.5 + rnd() * 1.3; ps.set((rnd() - 0.5) * 22, 0.05 * s, 0.75 + rnd() * 1.9); sc.set(s, s, s); m4.compose(ps, q, sc); sand.setMatrixAt(k, m4); }
     sand.instanceMatrix.needsUpdate = true; sand.visible = false; root.add(sand);
 
+    ['frame', 'fixed', 'sash', 'rail', 'track', 'gasket', 'wall', 'trim', 'floor', 'patio', 'handle'].forEach(function (k) { mat[k].color.convertSRGBToLinear(); });
     return {root: root, mat: mat, ctx: ctx, sash: sash, fixed: fixed, rollers: rollers, frontRail: frontRail, sand: sand, geoNew: geoNew, geoWorn: geoWorn};
   }
 
