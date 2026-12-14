@@ -20,22 +20,22 @@
   }
 
   function buildModel(THREE) {
-    var std = function (o) { var m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = 1.5; return m; };
+    var std = function (o, env) { var m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = env === undefined ? 1.15 : env; return m; };
     var glassOpt = {color: 0xbfe3dc, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false};
     var mat = {
-      frame: std({color: 0xb4bbc5, metalness: 0.92, roughness: 0.36}),
-      fixed: std({color: 0xb4bbc5, metalness: 0.92, roughness: 0.36}),
-      sash: std({color: 0xc3c9d2, metalness: 0.92, roughness: 0.3}),
-      rail: std({color: 0xc3c9d2, metalness: 0.92, roughness: 0.3}),
-      gasket: std({color: 0x161c26, metalness: 0.1, roughness: 0.8}),
-      wall: std({color: 0x24344d, metalness: 0, roughness: 0.94}),
-      trim: std({color: 0x2e4160, metalness: 0, roughness: 0.8}),
-      floor: std({color: 0x1a2740, metalness: 0.05, roughness: 0.62}),
-      patio: std({color: 0x3a4658, metalness: 0, roughness: 0.96}),
+      frame: std({color: 0x8d97a5, metalness: 0.7, roughness: 0.42}),
+      fixed: std({color: 0x8d97a5, metalness: 0.7, roughness: 0.42}),
+      sash: std({color: 0xa3adba, metalness: 0.7, roughness: 0.36}),
+      rail: std({color: 0xa3adba, metalness: 0.7, roughness: 0.36}),
+      gasket: std({color: 0x10151d, metalness: 0.1, roughness: 0.8}, 0.3),
+      wall: std({color: 0x1c2a40, metalness: 0, roughness: 0.95}, 0.2),
+      trim: std({color: 0x263750, metalness: 0, roughness: 0.85}, 0.2),
+      floor: std({color: 0x141f33, metalness: 0, roughness: 0.7}, 0.25),
+      patio: std({color: 0x2a3444, metalness: 0, roughness: 0.96}, 0.2),
       handle: std({color: 0x1d2636, metalness: 0.7, roughness: 0.4}),
       glass: std(glassOpt),
       glassFixed: std(glassOpt),
-      track: std({color: 0xc5ccd6, metalness: 1, roughness: 0.38}),
+      track: std({color: 0xaab3bf, metalness: 0.85, roughness: 0.3}),
       trackDull: std({color: 0x9d9485, metalness: 0.5, roughness: 0.88}),
       steel: std({color: 0xe6eaee, metalness: 1, roughness: 0.18, side: THREE.DoubleSide}),
       zinc: std({color: 0xb9c0ca, metalness: 1, roughness: 0.34}),
@@ -51,12 +51,12 @@
 
     /* ---- the opening: a section of wall, the interior floor and the patio slab outside ---- */
     var ctx = new THREE.Group(); root.add(ctx);
-    box(48, 252, 12, mat.wall, -116, 124.6, -1, ctx); box(48, 252, 12, mat.wall, 116, 124.6, -1, ctx);
+    box(34, 252, 12, mat.wall, -109, 124.6, -1, ctx); box(34, 252, 12, mat.wall, 109, 124.6, -1, ctx);
     box(184, 44.6, 12, mat.wall, 0, 228.3, -1, ctx);
-    box(47, 9, 1, mat.trim, -116.5, 3.1, 5.5, ctx); box(47, 9, 1, mat.trim, 116.5, 3.1, 5.5, ctx);
+    box(29, 9, 1, mat.trim, -111.5, 3.1, 5.5, ctx); box(29, 9, 1, mat.trim, 111.5, 3.1, 5.5, ctx);
     box(5, 212, 1.2, mat.trim, -94.5, 104.6, 5.6, ctx); box(5, 212, 1.2, mat.trim, 94.5, 104.6, 5.6, ctx); box(194, 5, 1.2, mat.trim, 0, 208.5, 5.6, ctx);
-    box(280, 3, 84, mat.floor, 0, -2.9, 47, ctx);
-    box(280, 3, 60, mat.patio, 0, -3.6, -37, ctx);
+    box(252, 3, 70, mat.floor, 0, -2.9, 40, ctx);
+    box(252, 3, 50, mat.patio, 0, -3.6, -32, ctx);
 
     /* ---- the frame: sill with two raised rails, head with guide channels, two jambs ---- */
     box(184, 1.4, 13, mat.frame, 0, -0.7, 0);
@@ -226,19 +226,20 @@
     if (!renderer || !renderer.getContext()) return null;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 0.92;
     renderer.setClearColor(0x000000, 0);
     var scene = new THREE.Scene();
     /* studio reflections: a dark room with a few light cards, baked once */
     var room = new THREE.Scene();
-    room.add(new THREE.Mesh(new THREE.SphereGeometry(60, 24, 12), new THREE.MeshBasicMaterial({color: 0x5f6f87, side: THREE.BackSide})));
+    room.add(new THREE.Mesh(new THREE.SphereGeometry(60, 24, 12), new THREE.MeshBasicMaterial({color: 0x1a2436, side: THREE.BackSide})));
     var card = function (w, h, color, x, y, z) { var c = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: color, side: THREE.DoubleSide})); c.position.set(x, y, z); c.lookAt(0, 0, 0); room.add(c); };
     card(50, 30, 0xffffff, 0, 40, 12); card(22, 46, 0xdbe7ff, -42, 8, 20); card(18, 32, 0xffe1b5, 40, 6, -8); card(64, 26, 0xf2f6fb, 0, 4, 46); card(70, 70, 0x24364f, 0, -40, 0);
     var pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(room, 0.03).texture;
     pmrem.dispose();
-    var key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(-60, 160, 180); scene.add(key);
-    scene.add(new THREE.AmbientLight(0x8fa6c4, 0.25));
+    var key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-90, 170, 160); scene.add(key);
+    var fill = new THREE.DirectionalLight(0x9fb6d8, 0.45); fill.position.set(120, 60, 120); scene.add(fill);
+    scene.add(new THREE.AmbientLight(0x8fa6c4, 0.3));
     var camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
     var model = buildModel(THREE); scene.add(model.root);
     var st = {p: 0, worn: false, w: 1, h: 1, shift: false, queued: false, heat: false}, v = new THREE.Vector3();
