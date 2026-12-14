@@ -692,6 +692,8 @@ h1 em.hot{background:none;-webkit-background-clip:border-box;background-clip:bor
 .g-item.is-in button{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint),0 22px 44px -22px rgba(134,224,169,.6)}
 .g-item.is-in button::before{background:var(--mint)}
 .g-open{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+/* the 3D model fades out toward the text column so the words always read */
+@media (min-width:901px){#gl{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 4%,rgba(0,0,0,.18) 30%,#000 54%);mask-image:linear-gradient(90deg,rgba(0,0,0,0) 4%,rgba(0,0,0,.18) 30%,#000 54%)}}
 
 .more{text-decoration:none}
 .sv-hero h1{font-size:clamp(2rem,4.4vw,3.5rem)}
