@@ -253,7 +253,7 @@ function cleanCity(text) {
 }
 
 function finalizeBooking() {
-  addBotMessage(`Perfect, ${escHtml(lead.name)}! I've got you down in ${escHtml(lead.city)}. We'll call ${escHtml(lead.phone)} shortly to confirm a same-day window. Every repair is backed by our **1-year parts & labor warranty**, and the on-site estimate is free.`);
+  addBotMessage(`Perfect, ${escHtml(lead.name)}! I've got you down in ${escHtml(lead.city)}. We'll call ${escHtml(lead.phone)} shortly to confirm a same-day window. Every repair is backed by our **1-year warranty on parts**, and the on-site estimate is free.`);
   showBookingCard({
     name: lead.name, phone: lead.phone, city: lead.city,
     time: 'Same-day', problem: lead.problem || 'Sliding door service'
