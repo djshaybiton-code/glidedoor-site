@@ -664,6 +664,35 @@ h1 em.hot{color:var(--sp-orange);background:linear-gradient(90deg,var(--sp-yello
 @media (max-width:719px){.glider{--pw:164px;--gh:186px}.g-item button{font-size:1.0625rem}.g-btn{width:48px;height:48px}.g-now b{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){.g-item button,.g-open{transition:none}}
 
+/* ================= calm version: navy, green and aluminium only. Colour is kept for one job: marking the "before" state ================= */
+:root{
+  --sp-blue:#7C8CA3; --sp-cyan:#86E0A9; --sp-green:#2E8B5A; --sp-yellow:#86E0A9; --sp-orange:#7C8CA3; --sp-red:#2E8B5A;
+  --ink-blue:#1A6B4A; --ink-cyan:#1A6B4A; --ink-orange:#1A6B4A; --ink-red:#1A6B4A; --ink-yellow:#1A6B4A;
+  --spectrum:linear-gradient(90deg,var(--navy-3),var(--green-2) 55%,var(--mint));
+  --spectrum-v:linear-gradient(180deg,var(--navy-3),var(--green-2) 55%,var(--mint));
+  --hot:#B5533A; --hot-ink:#9A4129;
+}
+h1 em.hot{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;color:var(--alu)}
+.cue::before{background:linear-gradient(var(--mint),transparent)}
+.top::after{height:2px;background:var(--navy-3)}
+.progress{background:var(--navy-3)}
+.progress i{background:var(--mint)}
+.jamb .track{width:2px;margin-left:-1px;background:var(--alu-dark);opacity:.6}
+.sill::before{background:rgba(134,224,169,.16);border-color:var(--alu);opacity:1}
+.foot{border-top:1px solid var(--navy-3);border-image:none}
+.dock{border-top:1px solid var(--navy-3);border-image:none}
+.brands{border-image:none;border-top:2px solid var(--navy)}
+.sv-hero{background:radial-gradient(70% 120% at 92% -10%,var(--navy-3) 0%,rgba(30,61,102,0) 68%),var(--navy)}
+.story{background:radial-gradient(70% 70% at 74% 36%,var(--navy-3) 0%,rgba(30,61,102,0) 72%),var(--navy)}
+.est{background:radial-gradient(50% 90% at 0% 100%,var(--navy-3) 0%,rgba(30,61,102,0) 65%),var(--navy)}
+.screens{background:var(--navy-2)}
+.g-frame{background:radial-gradient(70% 120% at 50% 0%,var(--navy-3) 0%,rgba(30,61,102,0) 70%),var(--navy)}
+.g-frame::after{background:var(--alu-dark)}
+.g-track:focus-visible{outline-color:var(--mint)}
+.g-item.is-in button{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint),0 22px 44px -22px rgba(134,224,169,.6)}
+.g-item.is-in button::before{background:var(--mint)}
+.g-open{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+
 .more{text-decoration:none}
 .sv-hero h1{font-size:clamp(2rem,4.4vw,3.5rem)}
 .beat .trust b{color:var(--on-navy)}
