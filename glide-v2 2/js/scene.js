@@ -28,10 +28,6 @@
       sash: std({color: 0xc9cfd8, metalness: 0.75, roughness: 0.34}),
       rail: std({color: 0xc9cfd8, metalness: 0.75, roughness: 0.34}),
       gasket: std({color: 0x10151d, metalness: 0.1, roughness: 0.8}, 0.3),
-      wall: std({color: 0x3a4d6b, metalness: 0, roughness: 0.95}, 0.2),
-      trim: std({color: 0x4a5f80, metalness: 0, roughness: 0.85}, 0.2),
-      floor: std({color: 0x2b3b57, metalness: 0, roughness: 0.6}, 0.35),
-      patio: std({color: 0x56606f, metalness: 0, roughness: 0.96}, 0.2),
       handle: std({color: 0x1d2636, metalness: 0.7, roughness: 0.4}),
       glass: std(glassOpt),
       glassFixed: std(glassOpt),
@@ -49,14 +45,91 @@
     var add = function (geo, m, x, y, z, parent) { var mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); (parent || root).add(mesh); return mesh; };
     var box = function (w, h, d, m, x, y, z, parent) { return add(new THREE.BoxGeometry(w, h, d), m, x, y, z, parent); };
 
-    /* ---- the opening: a section of wall, the interior floor and the patio slab outside ---- */
+    /* ---- the house: interior wall, wood floor, curtains and a plant; outside, a patio and an Arizona back yard at golden hour ---- */
     var ctx = new THREE.Group(); root.add(ctx);
-    box(34, 252, 12, mat.wall, -109, 124.6, -1, ctx); box(34, 252, 12, mat.wall, 109, 124.6, -1, ctx);
-    box(184, 44.6, 12, mat.wall, 0, 228.3, -1, ctx);
-    box(29, 9, 1, mat.trim, -111.5, 3.1, 5.5, ctx); box(29, 9, 1, mat.trim, 111.5, 3.1, 5.5, ctx);
-    box(5, 212, 1.2, mat.trim, -94.5, 104.6, 5.6, ctx); box(5, 212, 1.2, mat.trim, 94.5, 104.6, 5.6, ctx); box(194, 5, 1.2, mat.trim, 0, 208.5, 5.6, ctx);
-    box(252, 3, 70, mat.floor, 0, -2.9, 40, ctx);
-    box(252, 3, 50, mat.patio, 0, -3.6, -32, ctx);
+    var ctxMats = [], sd = 11, rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    function tex(w, h, draw, rx, ry) {
+      if (typeof document === 'undefined') return null;
+      var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+      var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+    }
+    function cm(o, env, basic) {
+      if (!o.map) delete o.map; else o.color = 0xffffff;
+      var m = basic ? new THREE.MeshBasicMaterial(o) : new THREE.MeshStandardMaterial(o);
+      if (!basic) m.envMapIntensity = env === undefined ? 0.2 : env;
+      if (!o.map) m.color.convertSRGBToLinear();
+      m.userData.base = o.opacity === undefined ? 1 : o.opacity; ctxMats.push(m); return m;
+    }
+    var wood = tex(512, 512, function (g, w, h) {
+      g.fillStyle = '#8b6a48'; g.fillRect(0, 0, w, h);
+      var cols = 8, cw = w / cols, i, y, len, k;
+      for (i = 0; i < cols; i++) { y = -rng() * 200; while (y < h) { len = 150 + rng() * 240; k = rng(); g.fillStyle = 'rgba(' + (k > 0.5 ? '255,226,190' : '40,22,8') + ',' + (0.04 + rng() * 0.13).toFixed(3) + ')'; g.fillRect(i * cw, y, cw, len); g.fillStyle = 'rgba(30,16,6,.55)'; g.fillRect(i * cw, y + len - 1, cw, 2); y += len; } g.fillStyle = 'rgba(30,16,6,.5)'; g.fillRect(i * cw - 1, 0, 2, h); }
+      for (i = 0; i < 900; i++) { g.fillStyle = 'rgba(' + (rng() > 0.5 ? '255,235,205' : '45,25,10') + ',' + (0.02 + rng() * 0.05).toFixed(3) + ')'; g.fillRect(rng() * w, rng() * h, 1, 20 + rng() * 90); }
+    }, 5, 4);
+    var pave = tex(512, 512, function (g, w, h) {
+      g.fillStyle = '#a39a8d'; g.fillRect(0, 0, w, h);
+      var n = 4, i, j, c = w / n;
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) { g.fillStyle = 'rgba(' + (rng() > 0.5 ? '255,250,240' : '50,44,38') + ',' + (rng() * 0.1).toFixed(3) + ')'; g.fillRect(i * c + 2, j * c + 2, c - 4, c - 4); }
+      for (i = 0; i < 2600; i++) { g.fillStyle = 'rgba(' + (rng() > 0.5 ? '255,255,255' : '0,0,0') + ',' + (rng() * 0.06).toFixed(3) + ')'; g.fillRect(rng() * w, rng() * h, 2, 2); }
+      g.fillStyle = 'rgba(60,54,48,.7)'; for (i = 0; i <= n; i++) { g.fillRect(i * c - 2, 0, 4, h); g.fillRect(0, i * c - 2, w, 4); }
+    }, 6, 2.2);
+    var gravel = tex(256, 256, function (g, w, h) {
+      g.fillStyle = '#9a8770'; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 5000; i++) { g.fillStyle = 'rgba(' + (rng() > 0.5 ? '235,215,190' : '70,55,40') + ',' + (0.15 + rng() * 0.3).toFixed(3) + ')'; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
+    }, 14, 7);
+    var block = tex(512, 256, function (g, w, h) {
+      g.fillStyle = '#b9a88f'; g.fillRect(0, 0, w, h);
+      var i, j;
+      for (i = 0; i < 2200; i++) { g.fillStyle = 'rgba(' + (rng() > 0.5 ? '255,245,225' : '60,48,34') + ',' + (rng() * 0.07).toFixed(3) + ')'; g.fillRect(rng() * w, rng() * h, 3, 2); }
+      g.fillStyle = 'rgba(70,58,44,.55)';
+      for (j = 0; j < 4; j++) { g.fillRect(0, j * 64, w, 3); for (i = 0; i < 4; i++) g.fillRect(i * 128 + (j % 2) * 64, j * 64, 3, 64); }
+    }, 12, 2);
+    var sky = tex(4, 512, function (g, w, h) {
+      var gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#0d1b38'); gr.addColorStop(0.38, '#1f3d70'); gr.addColorStop(0.62, '#5b6f9a'); gr.addColorStop(0.78, '#d99a72'); gr.addColorStop(0.9, '#f3c08a'); gr.addColorStop(1, '#f6d3a2');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }, 1, 1);
+    var W = {
+      wall: cm({color: 0x7c8598, roughness: 0.95, metalness: 0}),
+      trim: cm({color: 0xb7bdc8, roughness: 0.7, metalness: 0}),
+      floor: cm({color: 0x8b6a48, map: wood, roughness: 0.55, metalness: 0}, 0.45),
+      rug: cm({color: 0x4b5870, roughness: 1, metalness: 0}),
+      fabric: cm({color: 0xb9bec8, roughness: 1, metalness: 0}),
+      pot: cm({color: 0x8a6f5c, roughness: 0.9, metalness: 0}),
+      leaf: cm({color: 0x3f5a3c, roughness: 0.9, metalness: 0}),
+      pave: cm({color: 0xa39a8d, map: pave, roughness: 0.95, metalness: 0}),
+      gravel: cm({color: 0x9a8770, map: gravel, roughness: 1, metalness: 0}),
+      block: cm({color: 0xb9a88f, map: block, roughness: 0.95, metalness: 0}),
+      bush: cm({color: 0x4c6340, roughness: 1, metalness: 0}),
+      trunk: cm({color: 0x6e5a48, roughness: 1, metalness: 0}),
+      ridge: cm({color: 0x3a4468}, 0, true),
+      sky: cm({color: 0x35568f, map: sky}, 0, true)
+    };
+    mat.wall = W.wall; mat.trim = W.trim; mat.floor = W.floor; mat.patio = W.pave; mat.sky = W.sky;
+    /* inside */
+    box(250, 334, 12, W.wall, -217, 164, -1, ctx); box(250, 334, 12, W.wall, 217, 164, -1, ctx);
+    box(184, 125, 12, W.wall, 0, 268.5, -1, ctx);
+    box(249, 10, 1.2, W.trim, -217.5, 3.6, 5.6, ctx); box(249, 10, 1.2, W.trim, 217.5, 3.6, 5.6, ctx);
+    box(6, 212, 1.4, W.trim, -95, 104.6, 5.7, ctx); box(6, 212, 1.4, W.trim, 95, 104.6, 5.7, ctx); box(196, 6, 1.4, W.trim, 0, 209, 5.7, ctx);
+    box(700, 3, 640, W.floor, 0, -2.9, 325, ctx);
+    box(250, 0.8, 170, W.rug, 30, -1.1, 190, ctx);
+    var rodGeo = new THREE.CylinderGeometry(1.3, 1.3, 330, 12); rodGeo.rotateZ(Math.PI / 2); add(rodGeo, mat.handle, 0, 236, 13, ctx);
+    var foldGeo = new THREE.CylinderGeometry(3.6, 3.9, 232, 10);
+    [-1, 1].forEach(function (sx) { for (var i = 0; i < 8; i++) add(foldGeo, W.fabric, sx * (112 + i * 5.6), 118, 12 + (i % 2) * 2.4, ctx); });
+    add(new THREE.CylinderGeometry(17, 12.5, 30, 20), W.pot, -178, 13.5, 62, ctx);
+    for (var lf = 0; lf < 11; lf++) { var blade = add(new THREE.ConeGeometry(4.6, 62 + rng() * 44, 5), W.leaf, -178 + (rng() - 0.5) * 16, 62 + rng() * 14, 62 + (rng() - 0.5) * 16, ctx); blade.rotation.set((rng() - 0.5) * 0.5, rng() * 3, (rng() - 0.5) * 0.5); blade.scale.z = 0.45; }
+    /* outside */
+    box(760, 3, 250, W.pave, 0, -3.7, -132, ctx);
+    box(1700, 2, 560, W.gravel, 0, -5.4, -520, ctx);
+    box(1700, 165, 16, W.block, 0, 77, -640, ctx);
+    function bush(x, z, sc) { for (var i = 0; i < 6; i++) { var b = add(new THREE.IcosahedronGeometry(1, 1), W.bush, x + (rng() - 0.5) * 40 * sc, (14 + rng() * 22) * sc, z + (rng() - 0.5) * 30 * sc, ctx); var r = (18 + rng() * 16) * sc; b.scale.set(r, r * 0.8, r); } }
+    bush(-150, -430, 1.25); bush(60, -560, 1.5); bush(230, -400, 1.05); bush(-330, -560, 1.6);
+    add(new THREE.CylinderGeometry(5, 8, 360, 10), W.trunk, 150, 176, -600, ctx);
+    for (var fr = 0; fr < 11; fr++) { var frond = add(new THREE.ConeGeometry(7, 150, 4), W.bush, 150, 360, -600, ctx); var an = fr / 11 * Math.PI * 2; frond.scale.z = 0.25; frond.rotation.set(0, an, 0); frond.rotateZ(1.15 + rng() * 0.5); frond.translateY(70); }
+    var rs = new THREE.Shape(); rs.moveTo(-1900, 0);
+    [[-1500, 120], [-1150, 210], [-900, 150], [-640, 260], [-420, 180], [-150, 240], [120, 150], [380, 230], [700, 300], [980, 190], [1300, 250], [1650, 130], [1900, 0]].forEach(function (p) { rs.lineTo(p[0], p[1]); });
+    add(new THREE.ShapeGeometry(rs), W.ridge, 0, 60, -1700, ctx);
+    add(new THREE.PlaneGeometry(5200, 1900), W.sky, 0, 700, -1800, ctx);
 
     /* ---- the frame: sill with two raised rails, head with guide channels, two jambs ---- */
     box(184, 1.4, 13, mat.frame, 0, -0.7, 0);
@@ -157,8 +230,8 @@
     for (k = 0; k < 70; k++) { s = 0.5 + rnd() * 1.3; ps.set((rnd() - 0.5) * 22, 0.05 * s, 0.75 + rnd() * 1.9); sc.set(s, s, s); m4.compose(ps, q, sc); sand.setMatrixAt(k, m4); }
     sand.instanceMatrix.needsUpdate = true; sand.visible = false; root.add(sand);
 
-    ['frame', 'fixed', 'sash', 'rail', 'track', 'gasket', 'wall', 'trim', 'floor', 'patio', 'handle'].forEach(function (k) { mat[k].color.convertSRGBToLinear(); });
-    return {root: root, mat: mat, ctx: ctx, sash: sash, fixed: fixed, rollers: rollers, frontRail: frontRail, sand: sand, geoNew: geoNew, geoWorn: geoWorn};
+    ['frame', 'fixed', 'sash', 'rail', 'track', 'gasket', 'handle'].forEach(function (k) { mat[k].color.convertSRGBToLinear(); });
+    return {root: root, mat: mat, ctx: ctx, ctxMats: ctxMats, sash: sash, fixed: fixed, rollers: rollers, frontRail: frontRail, sand: sand, geoNew: geoNew, geoWorn: geoWorn};
   }
 
   function setOpacity(m, o) { var t = o < 0.995; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = o; }
@@ -168,7 +241,7 @@
     var sashX = lerp(CLOSED_X, OPEN_X, f.slide), show = 1 - f.fade;
     model.sash.position.set(sashX, SASH_Y + drop + 30 * f.fade, 1.6);
     setOpacity(m.sash, show); setOpacity(m.handle, show); setOpacity(m.fixed, show); setOpacity(m.gasket, show);
-    var room = 1 - f.zoom; setOpacity(m.wall, room); setOpacity(m.trim, room); setOpacity(m.floor, room); setOpacity(m.patio, room); model.ctx.visible = room > 0.01;
+    model.ctxMats.forEach(function (cmat) { setOpacity(cmat, show * cmat.userData.base); }); model.ctx.visible = show > 0.01;
     setOpacity(m.rail, show * (1 - 0.88 * f.xray));
     m.glass.opacity = 0.13 * show; m.glassFixed.opacity = 0.13 * show;
     model.sash.visible = show > 0.01; model.fixed.visible = show > 0.01;
@@ -238,18 +311,22 @@
     var pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(room, 0.03).texture;
     pmrem.dispose();
-    var key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-90, 170, 160); scene.add(key);
-    var fill = new THREE.DirectionalLight(0x9fb6d8, 0.45); fill.position.set(120, 60, 120); scene.add(fill);
-    scene.add(new THREE.AmbientLight(0x8fa6c4, 0.3));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    var sun = new THREE.DirectionalLight(0xffc48a, 2.6); sun.position.set(-250, 300, -560); sun.target.position.set(0, 0, 70); scene.add(sun); scene.add(sun.target);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.6;
+    var sc = sun.shadow.camera; sc.left = -430; sc.right = 430; sc.top = 430; sc.bottom = -430; sc.near = 20; sc.far = 1700; sc.updateProjectionMatrix();
+    var key = new THREE.DirectionalLight(0xbfd0ee, 0.5); key.position.set(-90, 170, 200); scene.add(key);
+    var fill = new THREE.DirectionalLight(0x9fb6d8, 0.25); fill.position.set(140, 60, 160); scene.add(fill);
+    scene.add(new THREE.AmbientLight(0x7f95ba, 0.34));
     var camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
     var model = buildModel(THREE); scene.add(model.root);
     var st = {p: 0, worn: false, w: 1, h: 1, shift: false, queued: false, heat: false}, v = new THREE.Vector3();
     /* heat view: an infrared-style palette, hottest where parts are worn and grinding */
     var STOPS = [[0, 0x10123f], [0.15, 0x1e3fb8], [0.32, 0x18a6d6], [0.48, 0x29c383], [0.64, 0xe8e04a], [0.8, 0xf58a2a], [0.92, 0xe5322d], [1, 0xfff1dc]];
     var heatColor = function (t) { for (var i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) { var a = STOPS[i - 1], b = STOPS[i]; return new THREE.Color(a[1]).lerp(new THREE.Color(b[1]), (t - a[0]) / (b[0] - a[0])); } return new THREE.Color(0xfff1dc); };
-    var MM = model.mat, temps = [[MM.frame, 0.1], [MM.fixed, 0.1], [MM.sash, 0.1], [MM.rail, 0.1], [MM.handle, 0.12], [MM.glass, 0.06], [MM.glassFixed, 0.06], [MM.track, 0.16], [MM.trackDull, 0.74], [MM.steel, 0.24], [MM.zinc, 0.26], [MM.zincWorn, 0.6], [MM.shield, 0.2], [MM.brass, 0.3], [MM.rust, 0.97], [MM.sand, 0.62], [MM.gasket, 0.1], [MM.wall, 0.07], [MM.trim, 0.07], [MM.floor, 0.05], [MM.patio, 0.2]];
+    var MM = model.mat, temps = [[MM.frame, 0.1], [MM.fixed, 0.1], [MM.sash, 0.1], [MM.rail, 0.1], [MM.handle, 0.12], [MM.glass, 0.06], [MM.glassFixed, 0.06], [MM.track, 0.16], [MM.trackDull, 0.74], [MM.steel, 0.24], [MM.zinc, 0.26], [MM.zincWorn, 0.6], [MM.shield, 0.2], [MM.brass, 0.3], [MM.rust, 0.97], [MM.sand, 0.62], [MM.gasket, 0.1], [MM.wall, 0.07], [MM.trim, 0.07], [MM.floor, 0.09], [MM.patio, 0.34], [MM.sky, 0.02]];
     var meshes = [], cache = {};
-    model.root.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+    model.root.traverse(function (o) { if (o.isMesh) { meshes.push(o); var mm = o.material; o.castShadow = !(mm === MM.glass || mm === MM.glassFixed || mm.isMeshBasicMaterial); o.receiveShadow = !mm.isMeshBasicMaterial; } });
     function thermal(base) {
       var t = 0.14, i; for (i = 0; i < temps.length; i++) if (temps[i][0] === base) t = temps[i][1];
       var key = Math.round(t * 24) + (base.transparent ? 't' + Math.round(base.opacity * 20) : 'o');
